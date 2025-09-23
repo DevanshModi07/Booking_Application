@@ -1,19 +1,11 @@
-# Use a Java 17 JDK base image
-FROM eclipse-temurin:17-jdk-jammy
-
-# Install CA certificates so Java can validate MongoDB Atlas SSL
-RUN apt-get update && \
-    apt-get install -y ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
-
-# Set working directory
+FROM maven:3.9.3-eclipse-temurin-17 AS build
 WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
 
-# Copy the Spring Boot fat jar
-COPY target/app.jar /app/app.jar
-
-# Expose port (optional, Railway automatically maps PORT env variable)
+FROM eclipse-temurin:17-jdk-jammy
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
-
-# Run the Spring Boot application
 CMD ["java", "-jar", "app.jar"]
